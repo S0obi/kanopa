@@ -9,6 +9,7 @@
 # Actions are pinned to the commit SHA of a release at least two weeks old (the version is in the comment).
 # Releases are made with the `gh` CLI that every runner has, so no third-party release action is needed.
 # Code signing is not done: the Windows installer is unsigned and the macOS app is ad hoc signed. A SHA256SUMS file is attached last, for the updater.
+# The Linux AppImage is built on Ubuntu 24.04, which is also the oldest system it runs on (Wails v3.1 needs GTK 4 and WebKitGTK 6.0).
 name: Release
 
 on:
@@ -165,11 +166,59 @@ jobs:
           mv "$dmg" "$target"
           gh release upload "$GITHUB_REF_NAME" "$target" --clobber
 
+  linux:
+    name: Linux AppImage
+    needs: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install the libraries the window needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev file desktop-file-utils
+
+      - name: Install the Wails CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build the AppImage
+        run: |
+          export VERSION="${GITHUB_REF_NAME#v}"
+          wails3 task linux:package
+
+      - name: Name the AppImage and attach it
+        run: |
+          appimage="$(ls bin/*.AppImage | head -n 1)"
+          target="bin/Kanopa-${GITHUB_REF_NAME#v}-linux-amd64.AppImage"
+          mv "$appimage" "$target"
+          chmod +x "$target"
+          ls -l "$target"
+          gh release upload "$GITHUB_REF_NAME" "$target" --clobber
+
   # The updater checks every download against this list. It sits in the same release as the files, so it
   # catches a damaged download, not a release that someone with write access changed.
   checksums:
     name: SHA256SUMS
-    needs: [windows, macos]
+    needs: [windows, macos, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -183,5 +232,5 @@ jobs:
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern 'Kanopa-*' --clobber
           sha256sum Kanopa-* > SHA256SUMS
           cat SHA256SUMS
-          [ "$(wc -l < SHA256SUMS)" -ge 3 ] || { echo "Expected the setup, the zip and the dmg." >&2; exit 1; }
+          [ "$(wc -l < SHA256SUMS)" -ge 4 ] || { echo "Expected the setup, the zip, the dmg and the AppImage." >&2; exit 1; }
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" SHA256SUMS --clobber

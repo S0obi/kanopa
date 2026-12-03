@@ -19,6 +19,7 @@ func TestPickAssetTakesTheZipOnWindowsAndNeverTheSetup(t *testing.T) {
 		{Name: "Kanopa-0.3.0-macos-universal.dmg"},
 		{Name: "Kanopa-0.3.0-windows-amd64-setup.exe"},
 		{Name: "Kanopa-0.3.0-windows-amd64-portable.zip"},
+		{Name: "Kanopa-0.3.0-linux-amd64.AppImage"},
 		{Name: "SHA256SUMS"},
 	}
 	if got := pickAsset(updater.CheckRequest{Platform: "windows", Arch: "amd64"}, assets); got != 2 {
@@ -30,8 +31,14 @@ func TestPickAssetTakesTheZipOnWindowsAndNeverTheSetup(t *testing.T) {
 	if got := pickAsset(updater.CheckRequest{Platform: "windows", Arch: "arm64"}, assets); got != -1 {
 		t.Fatalf("windows arm64 picked %d, want none", got)
 	}
-	if got := pickAsset(updater.CheckRequest{Platform: "linux", Arch: "amd64"}, assets); got != -1 {
-		t.Fatalf("linux picked %d, want none", got)
+	if got := pickAsset(updater.CheckRequest{Platform: "linux", Arch: "amd64"}, assets); got != 3 {
+		t.Fatalf("linux amd64 picked %d, want the AppImage (3)", got)
+	}
+	if got := pickAsset(updater.CheckRequest{Platform: "linux", Arch: "arm64"}, assets); got != -1 {
+		t.Fatalf("linux arm64 picked %d, want none", got)
+	}
+	if got := pickAsset(updater.CheckRequest{Platform: "freebsd", Arch: "amd64"}, assets); got != -1 {
+		t.Fatalf("freebsd picked %d, want none", got)
 	}
 }
 
