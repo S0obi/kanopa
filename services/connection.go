@@ -60,8 +60,11 @@ func NewConnectionService(log *slog.Logger, store *connections.Store, sec secret
 
 // storeName is where passwords live on this OS, as the UI names it.
 func storeName() string {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return "macOS Keychain"
+	case "linux":
+		return "system keyring"
 	}
 	return "Windows Credential Manager"
 }

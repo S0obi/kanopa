@@ -318,7 +318,7 @@ export function ConnectionDialog({ mode, connection, reason = "", platform = det
                     mono
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
-                    placeholder={isEdit && connection.hasPassword ? `Saved in the ${platform === "mac" ? "Keychain" : "Credential Manager"}` : ""}
+                    placeholder={isEdit && connection.hasPassword ? `Saved in the ${credentialStoreName(platform).replace(/^(macOS|Windows) /, "")}` : ""}
                     hint={isEdit && connection.hasPassword && savePassword ? "Leave empty to keep the saved password." : undefined}
                     className={badPassword ? "kn-input--attention" : undefined}
                     trailing={

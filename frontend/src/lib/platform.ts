@@ -13,7 +13,17 @@ export function detectPlatform(): Platform {
 
 /** Where the OS keeps secrets, as the UI names it. */
 export function credentialStoreName(platform: Platform): string {
-  return platform === "mac" ? "macOS Keychain" : "Windows Credential Manager";
+  if (platform === "mac") return "macOS Keychain";
+  return isLinux() ? "system keyring" : "Windows Credential Manager";
+}
+
+// Linux has no Platform of its own (it shares Windows' shortcuts); only the secret store's name differs.
+function isLinux(): boolean {
+  try {
+    return /linux/i.test(navigator.platform || "") && !/android/i.test(navigator.userAgent);
+  } catch {
+    return false;
+  }
 }
 
 /** True when the platform's primary modifier (⌘ on macOS, Ctrl on Windows) is held. */
