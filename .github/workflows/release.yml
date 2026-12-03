@@ -195,9 +195,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev file desktop-file-utils
 
+      # The Ubuntu runner sometimes loses its HTTP/2 connection to sum.golang.org. HTTP/1.1 and a retry get past
+      # that, and the module checksums are still checked.
       - name: Install the Wails CLI
+        env:
+          GODEBUG: http2client=0
         run: |
-          go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+          for attempt in 1 2 3; do
+            go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }} && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 15
+          done
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Build the AppImage
