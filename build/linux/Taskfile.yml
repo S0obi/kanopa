@@ -1,0 +1,62 @@
+version: '3'
+
+includes:
+  common: ../Taskfile.yml
+
+# Linux builds run on Ubuntu 24.04 with libgtk-4-dev and libwebkitgtk-6.0-dev: Wails v3.1 draws the
+# window with GTK 4 and WebKitGTK 6.0, so Ubuntu 24.04 and Debian 13 are the oldest systems it runs on.
+# The AppImage carries its own copy of those libraries, taken from the machine that builds it.
+
+tasks:
+  build:
+    summary: Builds the application for Linux (needs a C compiler and the GTK 4 and WebKitGTK 6.0 headers)
+    deps:
+      - task: common:go:mod:tidy
+      - task: common:build:frontend
+        vars:
+          BUILD_FLAGS:
+            ref: .BUILD_FLAGS
+          DEV:
+            ref: .DEV
+      - task: common:generate:icons
+    cmds:
+      - go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}"
+    vars:
+      DEV: '{{.DEV | default "false"}}'
+      BUILD_FLAGS: '{{if eq .DEV "true"}}-buildvcs=false -gcflags=all="-l"{{else}}-tags production -trimpath -buildvcs=false -ldflags="-w -s{{if .VERSION}} -X main.version={{.VERSION}}{{end}}"{{end}}'
+    env:
+      GOOS: linux
+      CGO_ENABLED: '1'
+      GOARCH: '{{.ARCH | default ARCH}}'
+
+  package:
+    summary: Packages the application for Linux as an AppImage
+    cmds:
+      - task: create:appimage
+
+  create:appimage:
+    summary: Creates an AppImage
+    dir: build/linux/appimage
+    deps:
+      - task: build
+      - task: generate:dotdesktop
+    cmds:
+      - cp "{{.APP_BINARY}}" "{{.APP_NAME}}"
+      - cp ../../appicon.png "{{.APP_NAME}}.png"
+      - wails3 generate appimage -binary "{{.APP_NAME}}" -icon {{.ICON}} -desktopfile {{.DESKTOP_FILE}} -outputdir {{.OUTPUT_DIR}} -builddir {{.ROOT_DIR}}/build/linux/appimage/build
+    vars:
+      APP_BINARY: '../../../bin/{{.APP_NAME}}'
+      ICON: '{{.APP_NAME}}.png'
+      DESKTOP_FILE: '../{{.APP_NAME}}.desktop'
+      OUTPUT_DIR: '../../../bin'
+
+  generate:dotdesktop:
+    summary: Generates a `.desktop` file
+    dir: build
+    cmds:
+      - mkdir -p {{.ROOT_DIR}}/build/linux/appimage
+      - wails3 generate .desktop -name "Kanopa" -exec "{{.APP_NAME}}" -icon "{{.APP_NAME}}" -outputfile "{{.ROOT_DIR}}/build/linux/{{.APP_NAME}}.desktop" -categories "Utility;Network;"
+
+  run:
+    cmds:
+      - '{{.BIN_DIR}}/{{.APP_NAME}}'

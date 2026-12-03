@@ -69,6 +69,8 @@ func pickAsset(req updater.CheckRequest, assets []github.ReleaseAsset) int {
 		suffix = ".zip"
 	case "darwin":
 		suffix = ".dmg"
+	case "linux":
+		suffix = ".appimage"
 	default:
 		return -1
 	}
@@ -77,7 +79,7 @@ func pickAsset(req updater.CheckRequest, assets []github.ReleaseAsset) int {
 		if !strings.HasSuffix(name, suffix) {
 			continue
 		}
-		if req.Platform == "windows" && (!strings.Contains(name, "windows") || !strings.Contains(name, req.Arch)) {
+		if (req.Platform == "windows" || req.Platform == "linux") && (!strings.Contains(name, req.Platform) || !strings.Contains(name, req.Arch)) {
 			continue
 		}
 		if req.Platform == "darwin" && !strings.Contains(name, "macos") {

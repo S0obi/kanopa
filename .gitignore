@@ -35,3 +35,7 @@ build/android
 # Throwaway output of generate:icons (the tool always writes both icon formats)
 build/windows/.unused-*
 build/darwin/.unused-*
+
+# Generated while building the Linux AppImage
+build/linux/*.desktop
+build/linux/appimage/
