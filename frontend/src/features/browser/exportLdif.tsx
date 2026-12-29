@@ -93,7 +93,7 @@ export function ExportDialog({ connectionId, entry, session, onClose }: { connec
       stopped = true;
       clearInterval(t);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies
   }, [phase, backend]);
 
   async function start() {
