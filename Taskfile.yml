@@ -19,9 +19,9 @@ vars:
   LDAP_CONTAINER: kanopa-ldap
   # Lint, SAST and hook tools, pinned, installed into bin/tools (never your global GOPATH).
   TOOLS_DIR: '{{toSlash .ROOT_DIR}}/bin/tools'
-  GOLANGCI_LINT_VERSION: v2.15.0
-  GOVULNCHECK_VERSION: v1.9.0
-  LEFTHOOK_VERSION: v2.2.2
+  GOLANGCI_LINT_VERSION: v2.16.0
+  GOVULNCHECK_VERSION: v1.11.0
+  LEFTHOOK_VERSION: v2.3.3
 
 includes:
   common: ./build/Taskfile.yml

@@ -207,10 +207,10 @@ export function SplitPane({ start, end, defaultSize = 264, min = 200, max = 480,
       <div className={cx("kn-split__pane", startClassName)} style={{ width: size }}>
         {start}
       </div>
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator is the ARIA window splitter pattern */}
       <div
         className="kn-split__handle"
         role="separator"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator is the ARIA window splitter pattern
         tabIndex={0}
         aria-orientation="vertical"
         aria-valuenow={size}
